@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>IPPON! The Perfect Men Challenge</title>
+  <meta name="description" content="A retro arcade reaction game for the RMIT Shinsei Kendo Club booth.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="cabinet">
+    <div id="screen-wrap">
+      <canvas id="screen" aria-label="IPPON! game screen. Press Space or click to play."></canvas>
+      <div class="scanlines" aria-hidden="true"></div>
+    </div>
+  </div>
+  <noscript>IPPON! needs JavaScript enabled to run.</noscript>
+
+  <!-- Plain (non-module) scripts so the game runs straight from file:// -->
+  <script src="js/config.js"></script>
+  <script src="js/font.js"></script>
+  <script src="js/gfx.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

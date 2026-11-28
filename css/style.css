@@ -1,0 +1,71 @@
+:root {
+  --navy: #171923;
+  --ink: #0d0e14;
+  --gold: #f5c56b;
+  --px: 4px; /* one game pixel, set by game.js */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--ink);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+
+#cabinet {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at center, #1d2030 0%, var(--ink) 75%);
+  cursor: pointer;
+}
+
+#screen-wrap {
+  position: relative;
+  box-shadow: 0 0 0 2px #000, 0 0 40px rgba(245, 197, 107, 0.12);
+}
+
+#screen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* CRT look: one dark line per game pixel row + soft vignette. Toggle with C. */
+.scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+}
+#cabinet.crt .scanlines {
+  display: block;
+  background:
+    repeating-linear-gradient(to bottom,
+      rgba(0, 0, 0, 0) 0,
+      rgba(0, 0, 0, 0) calc(var(--px) * 0.6),
+      rgba(0, 0, 0, 0.16) calc(var(--px) * 0.6),
+      rgba(0, 0, 0, 0.16) var(--px)),
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.35) 100%);
+}
+
+noscript {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  font: 20px monospace;
+}
