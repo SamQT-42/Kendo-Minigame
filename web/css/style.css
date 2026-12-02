@@ -29,6 +29,25 @@ html, body {
   cursor: pointer;
 }
 
+/* Club logo in the backdrop around the screen. game.js sizes and places it. */
+#club-logo {
+  position: absolute;
+  display: none;
+  width: auto;
+  pointer-events: none;
+}
+
+/* The same logo in the corner of the title screen, sized in game pixels. */
+#title-logo {
+  position: absolute;
+  left: calc(var(--px) * 5);
+  top: calc(var(--px) * 3);
+  height: calc(var(--px) * 30);
+  width: auto;
+  display: none;
+  pointer-events: none;
+}
+
 #screen-wrap {
   position: relative;
   box-shadow: 0 0 0 2px #000, 0 0 40px rgba(245, 197, 107, 0.12);

@@ -1,0 +1,47 @@
+# Builds the IPPON! Windows installer on a Windows machine in GitHub Actions,
+# so nobody needs Rust installed. Download it from the run's "Artifacts".
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  # Any branch push that touches the game or the app, and every version tag
+  # (GitHub skips the path filter for tags).
+  push:
+    branches: ['**']
+    tags: ['v*']
+    paths:
+      - 'web/**'
+      - 'src-tauri/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/windows-installer.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - run: npm run build:windows
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IPPON-windows-installer
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error

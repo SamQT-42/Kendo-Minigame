@@ -17,10 +17,13 @@
   const W = CFG.width, H = CFG.height;
   const DEBUG = /[?&]debug\b/.test(location.search);
   const LATE_WINDOW = CFG.tiers[CFG.tiers.length - 1].max;
+  const TITLE_PANELS = 4; // title, how to play, hall of fame, the record to beat
 
   const canvas = document.getElementById('screen');
   const screenWrap = document.getElementById('screen-wrap');
   const cabinet = document.getElementById('cabinet');
+  const logo = document.getElementById('club-logo');
+  const titleLogo = document.getElementById('title-logo');
   const ctx = canvas.getContext('2d', { alpha: false });
   canvas.width = W; canvas.height = H;
   ctx.imageSmoothingEnabled = false;
@@ -164,6 +167,7 @@
       label: base.label, medal: tier ? tier.medal : null,
       banner: base.banner, sub: base.sub || null,
       pbNew: false, rank: -1, entry: null,
+      vsRecord: null, // 'beat' or 'tied' when a hit matches or beats CFG.record
     };
   }
 
@@ -262,6 +266,8 @@
     if (R.outcome === 'hit') {
       if (S.session.best == null || R.rt < S.session.best) { R.pbNew = true; S.session.best = R.rt; }
       const ms = Math.round(R.rt);
+      if (ms < CFG.record.ms) R.vsRecord = 'beat';
+      else if (ms === CFG.record.ms) R.vsRecord = 'tied';
       if (Store.rankFor(ms) >= 0) {
         R.entry = { name: '???', ms, pts: R.points, at: Date.now() };
         R.rank = Store.insert(R.entry);
@@ -344,8 +350,14 @@
     cabinet.classList.toggle('crt', S.crt);
     Store.setSetting('crt', S.crt);
   }
+  // In the Windows app (Tauri), fullscreen means the app window itself. In a
+  // browser, it means the page.
+  const TAURI = window.__TAURI__;
   function toggleFullscreen() {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (TAURI) {
+      const win = TAURI.window.getCurrentWindow();
+      win.isFullscreen().then((on) => win.setFullscreen(!on)).catch(() => {});
+    } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     else if (cabinet.requestFullscreen) cabinet.requestFullscreen().catch(() => {});
   }
   function adminReset() {
@@ -400,6 +412,32 @@
     screenWrap.style.width = Math.floor(W * scale) + 'px';
     screenWrap.style.height = Math.floor(H * scale) + 'px';
     screenWrap.style.setProperty('--px', scale + 'px');
+    placeLogo(vw, vh, Math.floor(W * scale), Math.floor(H * scale));
+  }
+
+  // The club logo sits in the empty backdrop beside or above the game screen,
+  // never on top of it. When the screen fills the window (a 16:9 monitor in
+  // fullscreen) there is no room, and the logo is hidden.
+  const LOGO_ASPECT = 207 / 241; // width / height of img/shinsei-logo.png
+  const LOGO_MIN_H = 64, LOGO_MAX_H = 200;
+  function placeLogo(vw, vh, gw, gh) {
+    if (!logo) return;
+    const spareX = (vw - gw) / 2, spareY = (vh - gh) / 2;
+    let h, left, top;
+    if (spareY >= spareX) { // tall window: above the screen
+      h = Math.min(spareY * 0.7, LOGO_MAX_H, (vw * 0.6) / LOGO_ASPECT);
+      left = (vw - h * LOGO_ASPECT) / 2;
+      top = (spareY - h) / 2;
+    } else { // wide window: left of the screen
+      h = Math.min((spareX * 0.7) / LOGO_ASPECT, LOGO_MAX_H, vh * 0.6);
+      left = (spareX - h * LOGO_ASPECT) / 2;
+      top = (vh - h) / 2;
+    }
+    if (h < LOGO_MIN_H) { logo.style.display = 'none'; return; }
+    Object.assign(logo.style, {
+      display: 'block', height: Math.round(h) + 'px',
+      left: Math.round(left) + 'px', top: Math.round(top) + 'px',
+    });
   }
   window.addEventListener('resize', fit);
   document.addEventListener('fullscreenchange', fit);
@@ -429,7 +467,7 @@
 
     switch (S.state) {
       case 'title': {
-        if (S.now - S.attractAt > CFG.attractPanelMs * 3) S.attractAt = S.now;
+        if (S.now - S.attractAt > CFG.attractPanelMs * TITLE_PANELS) S.attractAt = S.now;
         if (S.now > S.nextTitleFeint) {
           if (!opp.busy) doFeint(pick(['seme', 'dip', 'seme']), true);
           S.nextTitleFeint = S.now + rand(2500, 5000);
@@ -636,8 +674,20 @@
   const RANK_COLORS = [PAL.gold, PAL.orange, PAL.red, PAL.pink, PAL.teal];
   const RANK_NAMES = ['1ST', '2ND', '3RD', '4TH', '5TH'];
 
+  const titlePanel = () => Math.floor((S.now - S.attractAt) / CFG.attractPanelMs) % TITLE_PANELS;
+
+  // The official club logo, shown as is (not redrawn in pixels) in the corner
+  // of the first title panel. It is an <img> over the canvas, so it stays sharp
+  // and shows even in fullscreen, where the backdrop logo has no room.
+  let titleLogoOn = false;
+  function showTitleLogo(on) {
+    if (!titleLogo || on === titleLogoOn) return;
+    titleLogoOn = on;
+    titleLogo.style.display = on ? 'block' : 'none';
+  }
+
   function drawTitle() {
-    const panelIdx = Math.floor((S.now - S.attractAt) / CFG.attractPanelMs) % 3;
+    const panelIdx = titlePanel();
     if (panelIdx === 0) {
       shadeRows(0, 96, 0.7, 0.0);
       txt(CFG.club.name + ' PRESENTS', 160, 6, { color: PAL.grey, align: 'center' });
@@ -672,6 +722,8 @@
         txt(t.label, 118, y, { color: tc[i] });
         txt(String(t.points), 290, y, { color: tc[i], align: 'right' });
       });
+    } else if (panelIdx === 3) {
+      drawRecordPanel();
     } else {
       ctx.fillStyle = 'rgba(13,14,20,0.6)'; ctx.fillRect(0, 0, W, H);
       panel(10, 6, W - 20, 146);
@@ -690,6 +742,26 @@
       txt('CAN YOU SCORE AN IPPON?', 160, 142, { color: PAL.off, align: 'center' });
     }
     drawBottomPrompt('PRESS SPACE OR CLICK TO START');
+  }
+
+  // The Experience Day best time: the same on every copy of the game.
+  function drawRecordPanel() {
+    const rec = CFG.record;
+    const tier = CFG.tiers.find((t) => rec.ms <= t.max);
+    ctx.fillStyle = 'rgba(13,14,20,0.6)'; ctx.fillRect(0, 0, W, H);
+    panel(10, 6, W - 20, 146);
+    txt(`THE ${rec.ms} MS CHALLENGE`, 160, 14, Object.assign({ scale: 2, align: 'center', depth: 1 }, TITLE_STYLE));
+    txt(rec.event + ' RECORD', 160, 34, { color: PAL.grey, align: 'center' });
+    const big = rec.ms + ' MS';
+    const half = Font.measure(big, 6) / 2;
+    txt(big, 160, 48, { scale: 6, align: 'center', color: PAL.off, color2: PAL.silver, shadow: PAL.red, depth: 3, outline: PAL.ink });
+    if (tier && tier.medal) {
+      Gfx.drawMedal(ctx, Math.round(160 - half - 18), 72, tier.medal, true);
+      Gfx.drawMedal(ctx, Math.round(160 + half + 18), 72, tier.medal, true);
+    }
+    const label = (tier ? tier.label : '') + (rec.name ? ' - SET BY ' + rec.name : '');
+    txt(label, 160, 100, { color: PAL.gold, align: 'center' });
+    txt('CAN YOU BEAT IT?', 160, 118, { scale: 2, color: PAL.off, align: 'center', outline: PAL.ink });
   }
 
   function drawPrep() {
@@ -765,7 +837,12 @@
     const R = S.result;
     ctx.fillStyle = 'rgba(13,14,20,0.6)'; ctx.fillRect(0, 0, W, H);
     panel(6, 6, W - 12, H - 12);
-    txt('YOUR RESULT', 160, 12, { color: PAL.grey, align: 'center', spacing: 1 });
+    if (R.vsRecord) {
+      const verb = R.vsRecord === 'beat' ? 'BEAT' : 'TIED';
+      txt(`YOU ${verb} THE ${CFG.record.ms} MS RECORD!`, 160, 12, { color: blink(300) ? PAL.gold : PAL.red, align: 'center' });
+    } else {
+      txt('YOUR RESULT', 160, 12, { color: PAL.grey, align: 'center', spacing: 1 });
+    }
 
     // idle warning
     const idleLeft = CFG.idleTimeoutMs - (S.now - Math.max(S.lastInput, S.stateAt));
@@ -876,6 +953,7 @@
       case 'result': drawResult(); break;
     }
     drawIcons();
+    showTitleLogo(S.state === 'title' && titlePanel() === 0);
     if (DEBUG) drawDebug();
   }
 

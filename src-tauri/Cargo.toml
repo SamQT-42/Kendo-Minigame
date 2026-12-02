@@ -1,0 +1,19 @@
+[package]
+name = "ippon"
+version = "2.0.0"
+description = "IPPON! The Perfect Men Challenge"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+# Small, fast installer: the game is all web files, so Rust only opens a window.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

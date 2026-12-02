@@ -1,0 +1,12 @@
+{
+  "name": "ippon",
+  "private": true,
+  "description": "IPPON! The Perfect Men Challenge - RMIT Shinsei Kendo Club",
+  "scripts": {
+    "app": "tauri dev",
+    "build:windows": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}

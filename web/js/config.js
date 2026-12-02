@@ -55,7 +55,17 @@ IPPON.CONFIG = {
   idleWarningMs: 5000,    // show a countdown for the last N ms
   resultLockMs: 1000,     // ignore input briefly on the result screen (anti-mash)
   hallOfFameSize: 5,
-  attractPanelMs: 7000,   // how long each title-screen panel stays up
+  attractPanelMs: 7000,   // how long each of the 4 title-screen panels stays up
+
+  // ---- The record to beat ----------------------------------------------------
+  // The best time from the club booth at Experience Day 2026. It ships with the
+  // game, so every copy shows it, whatever that copy's own Hall of Fame holds.
+  // `name` is the 3-letter Hall of Fame name, or null if not known.
+  record: {
+    event: 'EXPERIENCE DAY 2026',
+    name: 'LIN',
+    ms: 166,
+  },
 
   club: {
     name: 'RMIT SHINSEI KENDO CLUB',
