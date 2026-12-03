@@ -32,7 +32,7 @@ IPPON.CONFIG = {
 
   // Achievement titles, checked top to bottom against the points scored.
   titles: [
-    { min: 100, name: 'IPPON MASTER' },
+    { min: 100, name: 'SENSEI' },
     { min: 81,  name: 'ELITE' },
     { min: 61,  name: 'SENPAI' },
     { min: 31,  name: 'KENSHI' },
@@ -41,12 +41,12 @@ IPPON.CONFIG = {
 
   // ---- Round timing (milliseconds) ---------------------------------------
   round: {
-    readyMs: 1100,        // "READY" banner
+    readyMs: 1000,        // "READY" banner
     countStepMs: 700,     // each of 3, 2, 1
     hajimeMs: 600,        // "HAJIME!" (begin)
     openMinMs: 2200,      // earliest the opening can appear after HAJIME
     openMaxMs: 7000,      // latest the opening can appear after HAJIME
-    maxFeints: 3,         // fake movements before the real opening
+    maxFeints: 5,         // fake movements before the real opening
     feintGapMs: 900,      // min spacing between feints / before the opening
   },
 
